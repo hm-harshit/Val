@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Valentines Day</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .gradient-background {
+      background: rgb(255, 208, 229);
+      background: linear-gradient(180deg, rgba(255, 208, 229, 1) 0%, rgba(255, 232, 242, 1) 36%, rgba(255, 255, 255, 1) 100%);
+    }
+
+    .bounce2 {
+      animation: bounce2 2s ease infinite;
+    }
+
+    @keyframes bounce2 {
+      0%, 20%, 50%, 80%, 100% {
+        transform: translateY(0);
+      }
+      40% {
+        transform: translateY(-20px);
+      }
+      60% {
+        transform: translateY(-10px);
+      }
+    }
+
+    /* Responsive: image scales by screen size */
+    .valentine-image {
+      width: 100%;
+      max-width: 320px;
+      height: auto;
+      min-height: 200px;
+      object-fit: cover;
+    }
+    @media (min-width: 640px) {
+      .valentine-image { max-width: 400px; min-height: 280px; }
+    }
+    @media (min-width: 1024px) {
+      .valentine-image { max-width: 450px; min-height: 320px; }
+    }
+
+    /* Responsive: text scales */
+    .valentine-question {
+      font-size: 1.75rem;
+      text-align: center;
+      padding: 0 1rem;
+      text-shadow: 0 2px 10px rgba(189, 30, 89, 0.2);
+    }
+    @media (min-width: 640px) {
+      .valentine-question { font-size: 2.5rem; }
+    }
+    @media (min-width: 1024px) {
+      .valentine-question { font-size: 3rem; }
+    }
+
+    /* Button container: Yes on left, No runs in its own zone on right */
+    .buttons-container {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      padding: 1rem;
+      flex-wrap: wrap;
+    }
+
+    /* Yes button wrapper - always visible, never covered */
+    .yes-wrapper {
+      flex-shrink: 0;
+    }
+
+    /* No button zone - No runs around inside here, never overlaps Yes */
+    .no-zone {
+      position: relative;
+      min-width: 140px;
+      min-height: 80px;
+      flex-shrink: 0;
+    }
+    @media (min-width: 640px) {
+      .no-zone { min-width: 160px; min-height: 90px; }
+    }
+
+    /* Runaway No button - positioned within no-zone only */
+    #noButton {
+      position: absolute;
+      transition: left 0.2s ease-out, top 0.2s ease-out, transform 0.2s ease-out;
+    }
+
+    /* Floating hearts animation */
+    @keyframes floatHeart {
+      0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.6; }
+      50% { transform: translateY(-15px) rotate(5deg); opacity: 1; }
+    }
+    .heart-float {
+      position: fixed;
+      pointer-events: none;
+      font-size: 1rem;
+      animation: floatHeart 3s ease-in-out infinite;
+      z-index: 0;
+    }
+    @media (min-width: 640px) {
+      .heart-float { font-size: 1.25rem; }
+    }
+    @media (min-width: 1024px) {
+      .heart-float { font-size: 1.5rem; }
+    }
+
+    /* Pulse glow for Yes button */
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 15px rgba(34, 197, 94, 0.5); }
+      50% { box-shadow: 0 0 25px rgba(34, 197, 94, 0.8); }
+    }
+    .yes-glow {
+      animation: pulseGlow 2s ease-in-out infinite;
+    }
+
+    /* Success celebration */
+    @keyframes celebratePop {
+      0% { transform: scale(0.8); opacity: 0; }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .celebrate {
+      animation: celebratePop 0.5s ease-out forwards;
+    }
+
+    /* "I'm gonna cry" state: No button shrinks (giving up) */
+    @keyframes noButtonShrink {
+      0% { transform: scale(1); }
+      100% { transform: scale(0.9); }
+    }
+    .no-button-crying {
+      animation: noButtonShrink 1.5s ease-out forwards;
+    }
+
+    /* No button fades away */
+    @keyframes noButtonFade {
+      to { opacity: 0; pointer-events: none; }
+    }
+    .no-button-fade {
+      animation: noButtonFade 2s ease-out forwards;
+    }
+
+    /* Tear drop animation */
+    @keyframes tearFall {
+      0% { transform: translateY(-20px) scale(0.6); opacity: 0; }
+      15% { opacity: 0.9; }
+      100% { transform: translateY(120px) scale(1); opacity: 0; }
+    }
+    .tear-drop {
+      position: absolute;
+      pointer-events: none;
+      font-size: 1.25rem;
+      animation: tearFall 2.5s ease-in forwards;
+      z-index: 5;
+    }
+  </style>
+</head>
+<body class="gradient-background overflow-x-hidden">
+  <!-- Floating decorative hearts -->
+  <div id="floatingHearts" aria-hidden="true"></div>
+
+  <div class="flex items-center justify-center min-h-screen py-6 px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col items-center w-full max-w-2xl relative z-10" id="mainCard">
+      <img id="imageDisplay" src="./images/image1.gif" alt="Cute kitten with flowers" class="valentine-image rounded-xl shadow-lg border-2 border-white/50" />
+      <h2 id="valentineQuestion" class="valentine-question font-bold italic text-[#bd1e59] my-4 sm:my-6">Will you be my Valentine Nuni?</h2>
+      <div id="tearsContainer" class="absolute inset-0 pointer-events-none overflow-visible" aria-hidden="true"></div>
+      <div class="buttons-container" id="responseButtons">
+        <div class="yes-wrapper">
+          <button id="yesButton"
+            class="bounce2 yes-glow inline-flex items-center justify-center whitespace-nowrap rounded-xl text-base sm:text-lg md:text-xl font-semibold disabled:pointer-events-none disabled:opacity-50 hover:bg-green-400 hover:scale-110 min-h-12 sm:min-h-14 min-w-[80px] sm:min-w-[100px] px-5 py-3 bg-green-500 text-white transition-all duration-200">
+            Yes
+          </button>
+        </div>
+        <div class="no-zone" id="noZone">
+          <button id="noButton"
+            class="inline-flex items-center justify-center whitespace-nowrap rounded-xl text-base sm:text-lg font-medium transition-all duration-150 hover:bg-red-700 h-12 min-w-[75px] w-auto px-4 py-2 bg-red-500 text-white cursor-pointer">
+            No
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import confetti from 'https://cdn.skypack.dev/canvas-confetti';
+    const yesButton = document.getElementById('yesButton');
+    const noButton = document.getElementById('noButton');
+    const imageDisplay = document.getElementById('imageDisplay');
+    const valentineQuestion = document.getElementById('valentineQuestion');
+    const responseButtons = document.getElementById('responseButtons');
+    const noZone = document.getElementById('noZone');
+  
+    let noClickCount = 0;
+    let buttonHeight = 48;
+    let buttonWidth = 80;
+    let fontSize = 20;
+    const imagePaths = [
+      "./images/image1.gif",
+      "./images/image2.gif",
+      "./images/image3.gif",
+      "./images/image4.gif",
+      "./images/image5.gif",
+      "./images/image6.gif",
+      "./images/image7.gif"
+    ];
+    const noButtonTexts = ["No", "Are you sure?", "Pookie please", "Don't do this to me :(", "You're breaking my heart", "I'm gonna cry... uhm nuni"];
+    let isCryState = false;
+    let cryStateFadeTimer = null;
+
+    const celebrationAudio = new Audio('./audio/1.mp3');
+    celebrationAudio.loop = true;
+
+    function triggerYesCelebration() {
+      imageDisplay.src = './images/image7.gif';
+      valentineQuestion.textContent = "Yayyy!! 💕 You said yes! Thank you soo much Nuni";
+      valentineQuestion.classList.add('celebrate');
+      responseButtons.style.display = 'none';
+      celebrationAudio.play().catch(e => console.log('[Valentine] Audio play failed:', e));
+      confetti();
+      setTimeout(() => confetti({ particleCount: 100, spread: 70 }), 200);
+      setTimeout(() => confetti({ particleCount: 50, origin: { x: 0.2, y: 0.5 } }), 400);
+      setTimeout(() => confetti({ particleCount: 50, origin: { x: 0.8, y: 0.5 } }), 400);
+    }
+
+    function triggerCryState() {
+      if (isCryState) return;
+      isCryState = true;
+      console.log('[Valentine] Cry state triggered');
+
+      // 1. Stop runaway - no more moveNoButton (handled by noClickCount < 5 in listeners)
+      // 2. Change question to "Please say yes? 😢"
+      valentineQuestion.textContent = "Please say yes? 😢";
+
+      // 3. Add tear effect - create falling 💧 drops
+      const tearsContainer = document.getElementById('tearsContainer');
+      for (let i = 0; i < 8; i++) {
+        setTimeout(() => {
+          const tear = document.createElement('span');
+          tear.className = 'tear-drop';
+          tear.textContent = '💧';
+          tear.style.left = `${10 + Math.random() * 80}%`;
+          tear.style.top = '0';
+          tear.style.animationDelay = `${Math.random() * 0.5}s`;
+          tearsContainer.appendChild(tear);
+          setTimeout(() => tear.remove(), 3000);
+        }, i * 400);
+      }
+
+      // 4. No button shrinks (giving up)
+      noButton.classList.add('no-button-crying');
+
+      // 5. After 2s, No button turns into "Okay yes 💕" - clickable, triggers Yes
+      setTimeout(() => {
+        noButton.textContent = 'Okay yes 💕';
+        noButton.classList.remove('no-button-crying', 'bg-red-500', 'hover:bg-red-700');
+        noButton.classList.add('bg-green-500', 'hover:bg-green-600');
+        noButton.style.transform = 'scale(1)';
+      }, 2000);
+
+      // 6. After 5s total, No button fades away (if not clicked)
+      cryStateFadeTimer = setTimeout(() => {
+        noButton.classList.add('no-button-fade');
+        console.log('[Valentine] No button fading away');
+      }, 5000);
+    }
+
+    // Runaway No button: move within no-zone only (never overlaps Yes)
+    function moveNoButton() {
+      const zoneRect = noZone.getBoundingClientRect();
+      const btnRect = noButton.getBoundingClientRect();
+      const padding = 4;
+      const maxX = Math.max(0, zoneRect.width - btnRect.width - padding * 2);
+      const maxY = Math.max(0, zoneRect.height - btnRect.height - padding * 2);
+      const newX = padding + Math.random() * maxX;
+      const newY = padding + Math.random() * maxY;
+      noButton.style.left = `${newX}px`;
+      noButton.style.top = `${newY}px`;
+      noButton.style.transform = 'none';
+      console.log('[Valentine] No button moved to:', newX, newY);
+    }
+
+    function initNoButtonPosition() {
+      noButton.style.left = '0';
+      noButton.style.top = '0';
+      noButton.style.transform = 'none';
+    }
+
+    // Initialize No button position after layout
+    requestAnimationFrame(() => initNoButtonPosition());
+
+    noButton.addEventListener('mouseenter', () => {
+      if (!isCryState && noClickCount < 5) moveNoButton();
+    });
+    noButton.addEventListener('touchstart', () => {
+      if (!isCryState && noClickCount < 5) moveNoButton();
+    });
+    noButton.addEventListener('click', function(e) {
+      e.preventDefault();
+      if (isCryState) {
+        // In cry state: clicking No (now "Okay yes") = Yes!
+        if (cryStateFadeTimer) clearTimeout(cryStateFadeTimer);
+        triggerYesCelebration();
+        return;
+      }
+      if (noClickCount < 5) {
+        moveNoButton();
+        noClickCount++;
+        imageDisplay.src = imagePaths[noClickCount];
+        buttonHeight += 35;
+        buttonWidth += 35;
+        fontSize += 25;
+        yesButton.style.height = `${buttonHeight}px`;
+        yesButton.style.width = `${buttonWidth}px`;
+        yesButton.style.fontSize = `${fontSize}px`;
+        noButton.textContent = noButtonTexts[noClickCount];
+        console.log('[Valentine] No clicked, count:', noClickCount);
+        if (noClickCount === 5) triggerCryState();
+      }
+    });
+
+    yesButton.addEventListener('click', () => triggerYesCelebration());
+
+    // Floating hearts decoration
+    const heartsContainer = document.getElementById('floatingHearts');
+    const heartEmojis = ['❤️', '💕', '💗', '💖', '💝'];
+    for (let i = 0; i < 12; i++) {
+      const heart = document.createElement('span');
+      heart.className = 'heart-float';
+      heart.textContent = heartEmojis[i % heartEmojis.length];
+      heart.style.left = `${Math.random() * 100}vw`;
+      heart.style.top = `${Math.random() * 100}vh`;
+      heart.style.animationDelay = `${Math.random() * 2}s`;
+      heartsContainer.appendChild(heart);
+    }
+  </script>  
+</body>
+</html>
